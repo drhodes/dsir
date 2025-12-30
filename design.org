@@ -1,0 +1,19 @@
+* Lean4 static type check:
+The type-checker enforces constraints you've baked into the types
+(e.g., ensuring an immediate fits in 12 bits or that add_g receives a
+proof of r1 = r2) before the generator even runs.
+
+* DSL Runtime:
+The Lean program executes. Here you can programmatically scan the
+instructions list to verify ABI invariants (like stack balance) and
+throw errors before emitting the .s file.
+
+* Assembler Runtime (as):
+The GNU toolchain parses the generated text, resolving labels and
+verifying that branch offsets and jump distances are physically
+reachable within the RISC-V instruction formats.
+
+* Hardware Runtime:
+The CPU executes the binary, where real-time values (like sp alignment
+or memory addresses) are finally evaluated and hardware exceptions
+(like page faults) occur.
