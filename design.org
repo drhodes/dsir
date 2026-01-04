@@ -1,3 +1,7 @@
+* RV64GC, ISA used by xv6 
+https://www2.eecs.berkeley.edu/Pubs/TechRpts/2016/EECS-2016-118.pdf
+
+
 * Lean4 static type check:
 The type-checker enforces constraints you've baked into the types
 (e.g., ensuring an immediate fits in 12 bits or that add_g receives a

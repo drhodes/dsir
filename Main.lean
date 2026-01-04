@@ -6,7 +6,7 @@ import Asm
 
 -- The main loop
 def main : IO Unit := do
-  let (_, prog) ← runProg myprog
+  let (_, prog) ← runProg myprog2
   IO.println ".section .text"
   IO.println ".globl _start"
   IO.println "_start:"
