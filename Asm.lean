@@ -274,7 +274,7 @@ inductive Instr where
   | csr : SystemType → Reg → Imm → Reg → Instr -- For CSRRW etc
 
   -- Pseudo-instructions
-  | label : String → Instr
+  | label : Imm → Instr
   | comment : String → Instr
   | li : Reg → BitVec 64 → Instr
   | ret : Instr
@@ -429,15 +429,15 @@ def auipc (rd : Reg) (imm : u20) : ProgM Unit := append_one_instr $ .upper .auip
 
 -- Jump Instructions
 def jal (rd : Reg) (imm : Imm) : ProgM Unit := append_one_instr $ .jal rd imm
-def jalr (rd : Reg) (rs1 : Reg) (imm : i12) : ProgM Unit := append_one_instr $ .jalr rd rs1 imm
+def jalr (rd : Reg) (rs1 : Reg) (imm : Imm) : ProgM Unit := append_one_instr $ .jalr rd rs1 imm
 
 -- System Instructions
-def csrrw (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrw rd csr_imm rs1
-def csrrs (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrs rd csr_imm rs1
-def csrrc (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrc rd csr_imm rs1
-def csrrwi (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrwi rd csr_imm rs1
-def csrrsi (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrsi rd csr_imm rs1
-def csrrci (rd : Reg) (csr_imm : i12) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrci rd csr_imm rs1
+def csrrw (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrw rd csr_imm rs1
+def csrrs (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrs rd csr_imm rs1
+def csrrc (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrc rd csr_imm rs1
+def csrrwi (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrwi rd csr_imm rs1
+def csrrsi (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrsi rd csr_imm rs1
+def csrrci (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := append_one_instr $ .csr .csrrci rd csr_imm rs1
 
 def ecall : ProgM Unit := append_one_instr $ .system .ecall
 def ebreak : ProgM Unit := append_one_instr $ .system .ebreak
@@ -447,8 +447,8 @@ def wfi : ProgM Unit := append_one_instr $ .system .wfi
 def sfence_vma : ProgM Unit := append_one_instr $ .system .sfence_vma
 
 -- Pseudo-instructions
-def label (s : String) : ProgM Unit := append_one_instr $ .label s
-def label_type (s : String) : ProgM Unit := append_one_instr $ .label s
+def label (imm : Imm) : ProgM Unit := append_one_instr $ .label imm
+--def label_type (s : String) : ProgM Unit := append_one_instr $ .label s
 def comment (s : String) : ProgM Unit := append_one_instr $ .comment s
 def li (rd : Reg) (imm : BitVec 64) : ProgM Unit := append_one_instr $ .li rd imm
 def ret : ProgM Unit := append_one_instr .ret
@@ -461,7 +461,6 @@ open rv64gc
 syntax "//" str : term
 macro_rules | `(// $s) => `(rv64gc.comment $s)
 
-
 def Reg.push (reg : Reg) : ProgM Unit := do
   addi sp sp (-8)   -- decrement the stack pointer 8 bytes
   sd reg 0 sp       -- store reg.value on the stack.
@@ -471,7 +470,6 @@ def Reg.pop (reg : Reg) : ProgM Unit := do
   comment s!"load stack.top into {reg}"
   addi sp sp 8
   comment s!"increment the stack pointer 8 bytes"
-
 
 def runProg {a : Type} (prog : ProgM a) : IO (a × ProgState) :=
   StateT.run prog $ ProgState.mk []
@@ -528,7 +526,7 @@ def func_epilogue := do
   ret
 
 def func (name : String) (p : ProgM Unit) : ProgM Unit := do
-  label name
+  label (Imm.lbl name)
   func_prologue
   with_regs p
   func_epilogue
@@ -553,29 +551,18 @@ macro_rules
       let $varName : Reg := $regName; 
       rv64gc.li $regName (BitVec.ofInt 64 (Int.ofNat $val)))
 
-
 def inc (r : Reg) : ProgM Unit := addi r r 1
 def dec (r : Reg) : ProgM Unit := addi r r (-1)
 
 open Lean
 
-/-- Converts a Lean internal Name into an assembly-safe string (e.g., L_if_else_5) -/
-def toAsmLabel (pre : String) (n : Lean.Name) : Imm := Imm.lbl s!"L_{pre}_{n.hash}"
-
-syntax "@:" ident : doElem
-macro_rules
-  | `(doElem| @: $label_name ) => do  
-      let name_str := label_name.getId.toString
-      `(doElem| do
-        let $label_name : Imm := Imm.lbl $(quote name_str)
-        rv64gc.label $(quote name_str))
 
 
 syntax "@goto " ident : doElem
 macro_rules
   | `(doElem| @goto $label_name) => do  
       let name_str := label_name.getId.toString
-      `(doElem| rv64gc.jal zero $(quote name_str))
+      `(doElem| rv64gc.jal zero (.lbl $(quote name_str)))
 
 syntax "@call " ident : doElem
 macro_rules
@@ -583,38 +570,44 @@ macro_rules
       let name_str := label_name.getId.toString
       `(doElem| rv64gc.call $(quote name_str))
 
-
-
+/-- Converts a Lean internal Name into an assembly-safe string (e.g., L_if_else_5) -/
+def toLabelStr (pre : String) (n : Lean.Name) : String :=  s!"L_{pre}_{n.hash}"
 
 syntax "@if " ident "@then " doElem "@else " doElem : doElem
 
-
 macro_rules
-  | `(doElem| @if $cond @then $then_block @else $else_block) => do
+  | `(doElem| @if $cond_reg @then $then_block @else $else_block) => do
     let else_id ← Lean.Macro.addMacroScope `else_label
     let end_id  ← Lean.Macro.addMacroScope `else_label
     
-    let else_label := toAsmLabel "else" else_id
-    let end_label  := toAsmLabel "end" end_id
+    let else_label : String := toLabelStr "else" else_id
+    let end_label : String := toLabelStr "end" end_id
 
     `(doElem| do
         -- 1. If cond == 0, jump to else branch
-        -- Lean uses (Coe String b13) to wrap this label automatically
-        rv64gc.beq $cond zero $else_label
-
+        rv64gc.beq $cond_reg zero (Imm.lbl $(quote else_label))
         -- 2. Execute the Then block
         $then_block:doElem  
         
         -- 3. Unconditional jump to end
         -- Lean uses (Coe String j21) to wrap this label automatically
-        rv64gc.jal zero $end_label
+        rv64gc.jal zero (Imm.lbl $(quote end_label))
 
         -- 4. The Else branch
-        rv64gc.label $else_label
+        rv64gc.label (Imm.lbl $(quote else_label))
         $else_block:doElem
 
         -- 5. The End label
-        rv64gc.label $end_label
+        rv64gc.label (Imm.lbl $(quote end_label))
+    )
+
+syntax "@:" ident : doElem
+macro_rules
+  | `(doElem| @: $label_name ) => do  
+      let name_str : String := label_name.getId.toString
+      `(doElem| do
+         let $label_name : Imm := Imm.lbl $(quote name_str)
+         label (Imm.lbl $(quote name_str)))
 
 def repeatM (n : Nat) (p : ProgM Unit) : ProgM Unit := do
     match n with
