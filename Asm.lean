@@ -32,7 +32,7 @@ inductive Ty where
 -- ISA Profile: RV64GC (64-bit RISC-V with General extensions:
 -- Integer, Multiplication, Atomic, Floating-point, and Compressed instructions.
 
--- 
+--
 -- The RV64GC ISA profile includes the following components:
 --     RV64I: The base 64-bit integer instruction set.
 --     M (Multiply/Divide): Standard integer multiplication and division instructions.
@@ -41,7 +41,7 @@ inductive Ty where
 --     D (Double-Precision Floating-Point): Standard double-precision floating-point instructions and registers.
 --     C (Compressed): Standard 16-bit compressed instructions, which improve code density and performance.
 --     Zicsr: Standard control and status register (CSR) instructions.
---     Zifencei: Standard instruction-fetch fence instructions. 
+--     Zifencei: Standard instruction-fetch fence instructions.
 
 
 -- 1. RV64I: Base Integer Instructions
@@ -129,33 +129,44 @@ inductive RType where
   | add | sub | sll | slt | sltu | xor | srl | sra | or | and
 deriving Repr, BEq
 
+
 inductive RType32 where
   | addw | subw | sllw | srlw | sraw
 deriving Repr, BEq
+
+
 
 inductive IType where
   | addi | slti | sltiu | xori | ori | andi | slli | srli | sraggi
 deriving Repr, BEq
 
+
 inductive IType32 where
   | addiw | slliw | srliw | sraiw
 deriving Repr, BEq
+
 
 inductive LoadType where
   | lb | lh | lw | lbu | lhu | lwu | ld
 deriving Repr, BEq
 
+
 inductive StoreType where
   | sb | sh | sw | sd
 deriving Repr, BEq
+
 
 inductive BranchType where
   | beq | bne | blt | bge | bltu | bgeu
 deriving Repr, BEq
 
+
+
 inductive UType where
   | lui | auipc
 deriving Repr, BEq
+
+
 
 /-- System instructions often found in I-Type or R-Type layouts -/
 inductive SystemType where
@@ -199,41 +210,8 @@ instance : Neg b13 where neg x := match x.val with | .b13 v => ⟨.b13 (-v)⟩ |
 instance : Neg j21 where neg x := match x.val with | .j21 v => ⟨.j21 (-v)⟩ | _ => x
 instance : Neg u20 where neg x := match x.val with | .u20 v => ⟨.u20 (-v)⟩ | _ => x
 
-
--- inductive Imm where
---   | i12 (val : BitVec 12)  -- For addi, li
---   | b13 (val : BitVec 13)  -- For branches
---   | j21 (val : BitVec 21)  -- For jumps
---   | u20 (val : BitVec 20)  -- For upper immediate
---   | lbl (name : String)    -- For assembly labels (unlimited width until linked)
---   deriving Repr, BEq
-
--- structure i12 where val : Imm deriving Repr
--- structure b13 where val : Imm deriving Repr
--- structure j21 where val : Imm deriving Repr
--- structure u20 where val : Imm deriving Repr
-
--- -- Coercions for Numeric Literals
--- instance : Coe Int i12 where coe n := ⟨Imm.i12 (BitVec.ofInt 12 n)⟩
--- instance : Coe Int b13 where coe n := ⟨Imm.b13 (BitVec.ofInt 13 n)⟩
--- instance : Coe Int j21 where coe n := ⟨Imm.j21 (BitVec.ofInt 21 n)⟩
--- instance : Coe Int u20 where coe n := ⟨Imm.u20 (BitVec.ofInt 20 n)⟩
-
--- -- Coercions for Labels (Strings)
--- instance : Coe String i12 where coe s := ⟨Imm.lbl s⟩
--- instance : Coe String b13 where coe s := ⟨Imm.lbl s⟩
--- instance : Coe String j21 where coe s := ⟨Imm.lbl s⟩
--- instance : Coe String u20 where coe s := ⟨Imm.lbl s⟩
-
--- -- Ensure the aliases can be printed/represented like Imm
--- -- deriving instance Repr from Imm
--- deriving instance Repr for i12
--- deriving instance Repr for b13
--- deriving instance Repr for j21
--- deriving instance Repr for u20
-
 instance : ToString Imm where
-  toString 
+  toString
   | .i12 v => s!"{v.toInt}"
   | .b13 v => s!"{v.toInt}"
   | .j21 v => s!"{v.toInt}"
@@ -357,7 +335,6 @@ def sllw (rd rs1 rs2 : Reg) : ProgM Unit := append_one_instr $ .r_type32 .sllw r
 def srlw (rd rs1 rs2 : Reg) : ProgM Unit := append_one_instr $ .r_type32 .srlw rd rs1 rs2
 def sraw (rd rs1 rs2 : Reg) : ProgM Unit := append_one_instr $ .r_type32 .sraw rd rs1 rs2
 
--- I-Type Instructions
 def addi (rd rs1 : Reg) (imm : i12) : ProgM Unit := append_one_instr $ .i_type .addi rd rs1 imm
 
 /--
@@ -536,19 +513,19 @@ open Lean Elab Term Meta
 syntax "rvar " ident ident " := " term : doElem
 
 macro_rules
-  | `(doElem| rvar $varName $regName := $num:num) => 
-    `(doElem| do 
-      let $varName : Reg := $regName; 
+  | `(doElem| rvar $varName $regName := $num:num) =>
+    `(doElem| do
+      let $varName : Reg := $regName;
       rv64gc.li $regName (BitVec.ofInt 64 (Int.ofNat $num)))
-      
-  | `(doElem| rvar $varName $regName := $val:ident) => 
-    `(doElem| do 
-      let $varName : Reg := $regName; 
+
+  | `(doElem| rvar $varName $regName := $val:ident) =>
+    `(doElem| do
+      let $varName : Reg := $regName;
       rv64gc.addi $regName $val 0)
-      
-  | `(doElem| rvar $varName $regName := $val:term) => 
-    `(doElem| do 
-      let $varName : Reg := $regName; 
+
+  | `(doElem| rvar $varName $regName := $val:term) =>
+    `(doElem| do
+      let $varName : Reg := $regName;
       rv64gc.li $regName (BitVec.ofInt 64 (Int.ofNat $val)))
 
 def inc (r : Reg) : ProgM Unit := addi r r 1
@@ -560,13 +537,13 @@ open Lean
 
 syntax "@goto " ident : doElem
 macro_rules
-  | `(doElem| @goto $label_name) => do  
+  | `(doElem| @goto $label_name) => do
       let name_str := label_name.getId.toString
       `(doElem| rv64gc.jal zero (.lbl $(quote name_str)))
 
 syntax "@call " ident : doElem
 macro_rules
-  | `(doElem| @call $label_name) => do  
+  | `(doElem| @call $label_name) => do
       let name_str := label_name.getId.toString
       `(doElem| rv64gc.call $(quote name_str))
 
@@ -579,7 +556,7 @@ macro_rules
   | `(doElem| @if $cond_reg @then $then_block @else $else_block) => do
     let else_id ← Lean.Macro.addMacroScope `else_label
     let end_id  ← Lean.Macro.addMacroScope `else_label
-    
+
     let else_label : String := toLabelStr "else" else_id
     let end_label : String := toLabelStr "end" end_id
 
@@ -587,8 +564,8 @@ macro_rules
         -- 1. If cond == 0, jump to else branch
         rv64gc.beq $cond_reg zero (Imm.lbl $(quote else_label))
         -- 2. Execute the Then block
-        $then_block:doElem  
-        
+        $then_block:doElem
+
         -- 3. Unconditional jump to end
         -- Lean uses (Coe String j21) to wrap this label automatically
         rv64gc.jal zero (Imm.lbl $(quote end_label))
@@ -603,7 +580,7 @@ macro_rules
 
 syntax "@:" ident : doElem
 macro_rules
-  | `(doElem| @: $label_name ) => do  
+  | `(doElem| @: $label_name ) => do
       let name_str : String := label_name.getId.toString
       `(doElem| do
          let $label_name : Imm := Imm.lbl $(quote name_str)
@@ -612,20 +589,20 @@ macro_rules
 def repeatM (n : Nat) (p : ProgM Unit) : ProgM Unit := do
     match n with
     | 0 => p
-    | Nat.succ m => p; repeatM m p           
+    | Nat.succ m => p; repeatM m p
 
 def myprog2 := func "fact" $ do
   add t0 t0 t0
-  @call fact 
+  @call fact
 
 def myprog := func "myprog" $ do
   rvar ok t0 := 1         // "test boolean value"
-  
+
   @: the_beginning --------------------------------------------
 
   blt t0 t0 the_beginning
   add t0 t0 t0
-  
+
   @goto the_beginning
 
   @if ok
@@ -636,28 +613,28 @@ def myprog := func "myprog" $ do
     add t1 t1 t1
     add t1 t1 t1
 
--- Preserved invariant principle.  
-def nop : ProgM Unit := return 
+-- Preserved invariant principle.
+def nop : ProgM Unit := return
 
 def state_machine1 := do
   rvar state t0 := 0
   rvar counter t1 := 0
- 
+
   slti t3 counter 3 // "t3 := counter < 3"
   @if t3 -- boolean 1 or 0
   @then @goto state_one
   @else nop
 
-  
-  
+
+
 
 --     // if (counter < 3) goto state_one
---     if (counter < 3) goto state_one; // RV64: blt x11, x12, state_one 
+--     if (counter < 3) goto state_one; // RV64: blt x11, x12, state_one
 
 --     // else goto state_two
 --     goto state_two;                 // RV64: j state_two
 
--- state_two: // Label 
+-- state_two: // Label
 --     // if (counter >= 5) goto state_end
 --     if (counter >= 5) goto state_end; // RV64: bge x11, x13, state_end
 

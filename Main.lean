@@ -3,16 +3,14 @@ import Asm
 -- -- import Std.Data.Vector
 -- -- import Std.Logic
 -- -- import Std.Data.UInt
+open Reg rv64gc
 
 def myprog3 := func "myprog" $ do
   rvar ok t0 := 1         // "test boolean value"
-  
+
   @: the_beginning --------------------------------------------
 
-  blt t0 t0 the_beginning
   add t0 t0 t0
-  
-  @goto the_beginning
 
   @if ok
   @then do
@@ -22,10 +20,12 @@ def myprog3 := func "myprog" $ do
     add t1 t1 t1
     add t1 t1 t1
 
+  @goto the_beginning
+
 
 -- The main loop
-def main : IO Unit := do
-  let (_, prog) ← runProg myprog2
+def assemble (prog : ProgM a) : IO Unit := do
+  let (_, prog) ← runProg prog
   IO.println ".section .text"
   IO.println ".globl _start"
   IO.println "_start:"
@@ -37,9 +37,7 @@ def main : IO Unit := do
       | _          => IO.print s!"\n{toString i}"
   IO.println "\n.size _start, . - _start"
 
-
--- def String.reverse (self : String) : String :=
---   self.
+def main : IO Unit := assemble myprog3
 
 #check String
 
