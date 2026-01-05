@@ -4,6 +4,25 @@ import Asm
 -- -- import Std.Logic
 -- -- import Std.Data.UInt
 
+def myprog3 := func "myprog" $ do
+  rvar ok t0 := 1         // "test boolean value"
+  
+  @: the_beginning --------------------------------------------
+
+  blt t0 t0 the_beginning
+  add t0 t0 t0
+  
+  @goto the_beginning
+
+  @if ok
+  @then do
+    add t0 t0 t0
+    add t0 t0 t0
+  @else do
+    add t1 t1 t1
+    add t1 t1 t1
+
+
 -- The main loop
 def main : IO Unit := do
   let (_, prog) ← runProg myprog2
