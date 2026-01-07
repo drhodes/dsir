@@ -1,27 +1,29 @@
 import Asm
 
--- -- import Std.Data.Vector
--- -- import Std.Logic
--- -- import Std.Data.UInt
 open Reg rv64gc
 
-def myprog3 := func "myprog" $ do
-  rvar ok t0 := 1         // "test boolean value"
+def myprog3 : ProgM Unit := do
+  IO.println ".section .bss"      --  Switch to the Uninitialized Data section
+  IO.println ".align 3"           --  Align to an 8-byte boundary (2^3), critical for RV64
+  @: my_static_block 
+  IO.println ".skip 4000"         --  Reserve `numBytes` of space
+  
+  func "myfunc" do
+    rvar ok t0 := 1         // "test boolean value"
 
-  @: the_beginning --------------------------------------------
-
-  add t0 t0 t0
-
-  @if ok
-  @then do
-    add t0 t0 t0
-    add t0 t0 t0
-  @else do
-    add t1 t1 t1
-    add t1 t1 t1
-
-  @goto the_beginning
-
+    
+    -- Correct way to store a halfword at an indexed location
+    la t2 my_static_block   -- t2 = base address of the block
+    add  t2 t2 t1             -- t2 = base + offset (index)
+    sh   t1 0 t2              -- Store halfword from t1 into address in t2
+    
+    @if ok
+    @then do
+      add t0 t0 t0
+      add t0 t0 t0
+    @else do
+      add t1 t1 t1
+      add t1 t1 t1
 
 -- The main loop
 def assemble (prog : ProgM a) : IO Unit := do
@@ -41,94 +43,3 @@ def main : IO Unit := assemble myprog3
 
 #check String
 
-
-
--- open UInt32
-
--- /--
--- A ring buffer with:
--- * capacity = 2^k
--- * unbounded (wrapping) read/write indices
--- -/
--- structure RingBuffer (α : Type) (k : Nat) where
---   buf   : Vector α (2^k)
---   read  : UInt32
---   write : UInt32
-
--- namespace RingBuffer
-
--- /-- Capacity as UInt32 -/
--- def capacity (k : Nat) : UInt32 :=
---   UInt32.ofNat (2^k)
-
--- /-- Mask an index to array range -/
--- def mask (k : Nat) (i : UInt32) : Nat :=
---   (i &&& (capacity k - 1)).toNat
-
--- /-- Number of elements currently in the buffer -/
--- def size (rb : RingBuffer α k) : UInt32 :=
---   rb.write - rb.read
-
--- def empty (rb : RingBuffer α k) : Bool :=
---   rb.read == rb.write
-
--- def full (rb : RingBuffer α k) : Bool :=
---   rb.size == capacity k
-
--- /--
--- Push a value.
--- Precondition: buffer not full.
--- -/
--- def push
---   (rb : RingBuffer α k)
---   (h : ¬ rb.full = true)
---   (x : α)
---   : RingBuffer α k :=
-
---   let idx : Nat := mask k rb.write
---   have h' : idx < 2^k := by
---     rw [mask]
---     simp [capacity]
---     -- We need to prove that `(rb.write &&& (UInt32.ofNat (2^k) - 1)).toNat < 2^k`
---     -- The result of a bitwise AND is always less than or equal to either of the operands.
---     -- In particular, `x &&& y ≤ y`.
---     apply lt_of_le_of_lt
---     · apply UInt32.toNat_le_toNat
---       apply UInt32.and_le_right
---     · simp [UInt32.toNat_sub, UInt32.toNat_ofNat, Nat.pow_succ]
---       apply Nat.sub_lt (Nat.pow_pos (by decide))
---       simp
-
---   let buf' := rb.buf.set ⟨idx, h'⟩ x
-
---   { buf   := buf'
---     read  := rb.read
---     write := rb.write + 1 }
-
--- /--
--- Shift (pop) a value.
--- Precondition: buffer not empty.
--- -/
--- def shift
---   (rb : RingBuffer α k)
---   (h : ¬ rb.empty = true)
---   : α × RingBuffer α k :=
--- by
---   let idx : Nat := mask k rb.read
---   let val := rb.buf.get ⟨idx, by
---     rw [mask]
---     simp [capacity]
---     apply lt_of_le_of_lt
---     · apply UInt32.toNat_le_toNat
---       apply UInt32.and_le_right
---     · simp [UInt32.toNat_sub, UInt32.toNat_ofNat, Nat.pow_succ]
---       apply Nat.sub_lt (Nat.pow_pos (by decide))
---       simp
---   ⟩
---   exact
---   ( val
---   , { buf   := rb.buf
---       read  := rb.read + 1
---       write := rb.write } )
-
--- end RingBuffer
