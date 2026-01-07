@@ -2,12 +2,14 @@
 EXE=.lake/build/bin/minimal
 AS=riscv64-linux-gnu-as
 LINKER=riscv64-linux-gnu-ld
+SRC=./src/Dsir
 
-$(EXE) : Main.lean Asm.lean
+
+$(EXE) : ${SRC}/Main.lean ${SRC}/Asm.lean ${SRC}/Types.lean
 	lake build
 
 output.as : $(EXE)
-	lake exe minimal > $@
+	lake exe dsir > $@
 
 output.o : output.as
 	$(AS) -g output.as -o output.o  
