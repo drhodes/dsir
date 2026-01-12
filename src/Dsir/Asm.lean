@@ -3,7 +3,6 @@ import Dsir.Types
 
 -- DSIR: Domain Specific Intermediate Representation.
 
-
 namespace rv64gc
 open Reg
 
@@ -16,10 +15,10 @@ def ProgState.dirtyRegs (ps : ProgState) : List Reg :=
 def ProgM.dirtyRegs : ProgM (List Reg) := ProgState.dirtyRegs <$> get
 
 -- Add a string to the state and print a message
-def append_instr (xs : List Instr) : ProgM Unit := modify
+def push_instrs (xs : List Instr) : ProgM Unit := modify
   fun (ps : ProgState) => { ps with instructions := ps.instructions ++ xs }
 
-def append_one_instr (i : Instr) : ProgM Unit := append_instr [i]
+def push_instr (i : Instr) : ProgM Unit := push_instrs [i]
 
 
 -----------------------------------------------------------------------------
@@ -31,70 +30,70 @@ Adds the 64-bit values in `rs1` and `rs2` and stores the result in `rd`.
 -/
 
 def add (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .add rd rs1 rs2
+  push_instr $ .r_type .add rd rs1 rs2
 
 /--
 Subtract.
 Subtracts the 64-bit value in `rs2` from `rs1` and stores the result in `rd`.
 -/
 def sub (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .sub rd rs1 rs2
+  push_instr $ .r_type .sub rd rs1 rs2
 
 /--
 Shift Left Logical.
 Shifts the value in `rs1` left by the amount in the lower 6 bits of `rs2`.
 -/
 def sll (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .sll rd rs1 rs2
+  push_instr $ .r_type .sll rd rs1 rs2
 
 /--
 Set Less Than (Signed).
 Sets `rd` to 1 if `rs1 < rs2` signed; otherwise 0.
 -/
 def slt (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .slt rd rs1 rs2
+  push_instr $ .r_type .slt rd rs1 rs2
 
 /--
 Set Less Than (Unsigned).
 Sets `rd` to 1 if `rs1 < rs2` unsigned; otherwise 0.
 -/
 def sltu (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .sltu rd rs1 rs2
+  push_instr $ .r_type .sltu rd rs1 rs2
 
 /--
 Bitwise XOR.
 Performs a bitwise XOR on `rs1` and `rs2` and stores the result in `rd`.
 -/
 def xor (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .xor rd rs1 rs2
+  push_instr $ .r_type .xor rd rs1 rs2
 
 /--
 Shift Right Logical.
 Shifts `rs1` right by `rs2` (lower 6 bits), filling vacated bits with 0.
 -/
 def srl (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .srl rd rs1 rs2
+  push_instr $ .r_type .srl rd rs1 rs2
 
 /--
 Shift Right Arithmetic.
 Shifts `rs1` right by `rs2` (lower 6 bits), sign-extending the result.
 -/
 def sra (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .sra rd rs1 rs2
+  push_instr $ .r_type .sra rd rs1 rs2
 
 /--
 Bitwise OR.
 Performs a bitwise OR on `rs1` and `rs2` and stores the result in `rd`.
 -/
 def or (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .or rd rs1 rs2
+  push_instr $ .r_type .or rd rs1 rs2
 
 /--
 Bitwise AND.
 Performs a bitwise AND on `rs1` and `rs2` and stores the result in `rd`.
 -/
 def and (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type .and rd rs1 rs2
+  push_instr $ .r_type .and rd rs1 rs2
 
 -- R-Type 32-bit Instructions
 
@@ -103,42 +102,42 @@ Add Word.
 Adds the lower 32 bits of `rs1` and `rs2`, sign-extending the 32-bit result to 64 bits.
 -/
 def addw (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type32 .addw rd rs1 rs2
+  push_instr $ .r_type32 .addw rd rs1 rs2
 
 /--
 Subtract Word.
 Subtracts the lower 32 bits of `rs2` from `rs1`, sign-extending the 32-bit result to 64 bits.
 -/
 def subw (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type32 .subw rd rs1 rs2
+  push_instr $ .r_type32 .subw rd rs1 rs2
 
 /--
 Shift Left Logical Word.
 Shifts lower 32 bits of `rs1` left by `rs2` (5 bits), sign-extending the result to 64 bits.
 -/
 def sllw (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type32 .sllw rd rs1 rs2
+  push_instr $ .r_type32 .sllw rd rs1 rs2
 
 /--
 Shift Right Logical Word.
 Shifts lower 32 bits of `rs1` right logically by `rs2` (5 bits), sign-extending the result to 64 bits.
 -/
 def srlw (rd rs1 rs2 : Reg) : ProgM Unit :=
-  append_one_instr $ .r_type32 .srlw rd rs1 rs2
+  push_instr $ .r_type32 .srlw rd rs1 rs2
 
 /--
 Shift Right Arithmetic Word.
 Shifts lower 32 bits of `rs1` right arithmetically by `rs2` (5 bits), sign-extending the result to 64 bits.
 -/
 def sraw (rd rs1 rs2 : Reg) : ProgM Unit := 
-  append_one_instr $ .r_type32 .sraw rd rs1 rs2
+  push_instr $ .r_type32 .sraw rd rs1 rs2
 
 /--
 Add Immediate.
 Adds sign-extended 12-bit `imm` to `rs1` and stores the result in `rd`.
 -/
 def addi (rd rs1 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .i_type .addi rd rs1 imm
+  push_instr $ .i_type .addi rd rs1 imm
 
 /--
 Set Less Than Immediate (Signed).
@@ -152,7 +151,7 @@ signed integers. Otherwise, stores `0` in `rd`.
  `imm`: 12-bit signed immediate.
 -/ 
 def slti (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .slti rd rs1 imm
+  push_instr $ .i_type .slti rd rs1 imm
  
 
 /--
@@ -160,49 +159,49 @@ Set Less Than Immediate (Unsigned).
 Sets `rd` to 1 if `rs1` is less than sign-extended `imm` (treated as unsigned); otherwise 0.
 -/
 def sltiu (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .sltiu rd rs1 imm
+  push_instr $ .i_type .sltiu rd rs1 imm
 
 /--
 Bitwise XOR Immediate.
 XORs `rs1` with sign-extended 12-bit `imm`.
 -/
 def xori (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .xori rd rs1 imm
+  push_instr $ .i_type .xori rd rs1 imm
 
 /--
 Bitwise OR Immediate.
 ORs `rs1` with sign-extended 12-bit `imm`.
 -/
 def ori (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .ori rd rs1 imm
+  push_instr $ .i_type .ori rd rs1 imm
 
 /--
 Bitwise AND Immediate.
 ANDs `rs1` with sign-extended 12-bit `imm`.
 -/
 def andi (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .andi rd rs1 imm
+  push_instr $ .i_type .andi rd rs1 imm
 
 /--
 Shift Left Logical Immediate.
 Shifts `rs1` left by the immediate value (6 bits for RV64).
 -/
 def slli (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .slli rd rs1 imm
+  push_instr $ .i_type .slli rd rs1 imm
 
 /--
 Shift Right Logical Immediate.
 Shifts `rs1` right logically by the immediate value.
 -/
 def srli (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .srli rd rs1 imm
+  push_instr $ .i_type .srli rd rs1 imm
 
 /--
 Shift Right Arithmetic Immediate.
 Shifts `rs1` right arithmetically by the immediate value.
 -/
 def srai (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type .sraggi rd rs1 imm
+  push_instr $ .i_type .sraggi rd rs1 imm
 
 
 -- I-Type 32-bit Instructions
@@ -219,7 +218,7 @@ to 64 bits before storing the result in `rd`.
 - `imm`: 12-bit signed immediate.
 -/
 def addiw (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type32 .addiw rd rs1 imm
+  push_instr $ .i_type32 .addiw rd rs1 imm
 
 /--
 Shift Left Logical Immediate Word.
@@ -233,7 +232,7 @@ to 64 bits and stored in `rd`.
 - `imm`: 5-bit shift amount (stored in the lower bits of the Imm).
 -/
 def slliw (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type32 .slliw rd rs1 imm
+  push_instr $ .i_type32 .slliw rd rs1 imm
 
 /--
 Shift Right Logical Immediate Word.
@@ -247,7 +246,7 @@ value is sign-extended to 64 bits and stored in `rd`.
 - `imm`: 5-bit shift amount.
 -/
 def srliw (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type32 .srliw rd rs1 imm
+  push_instr $ .i_type32 .srliw rd rs1 imm
 
 /--
 Shift Right Arithmetic Immediate Word.
@@ -261,7 +260,7 @@ resulting 32-bit value is sign-extended to 64 bits and stored in `rd`.
 - `imm`: 5-bit shift amount.
 -/
 def sraiw (rd rs1 : Reg) (imm : Imm) : ProgM Unit :=
-  append_one_instr $ .i_type32 .sraiw rd rs1 imm
+  push_instr $ .i_type32 .sraiw rd rs1 imm
 
 
 -- Load Instructions (I-Type)
@@ -278,7 +277,7 @@ sign-extended 12-bit immediate `imm` to the value in `rs1`. The
 - `rs1`: Base address register.
 -/
 def lb (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lb rd rs1 imm
+  push_instr $ .load .lb rd rs1 imm
 
 /--
 Load Halfword (Signed).
@@ -291,7 +290,7 @@ to `rs1`. The 16-bit value is sign-extended to 64 bits and stored in `rd`.
 - `rs1`: Base address register.
 -/
 def lh (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lh rd rs1 imm
+  push_instr $ .load .lh rd rs1 imm
 
 /--
 Load Word (Signed).
@@ -304,7 +303,7 @@ to `rs1`. The 32-bit value is sign-extended to 64 bits and stored in `rd`.
 - `rs1`: Base address register.
 -/
 def lw (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lw rd rs1 imm
+  push_instr $ .load .lw rd rs1 imm
 
 /--
 Load Byte (Unsigned).
@@ -317,7 +316,7 @@ to `rs1`. The 8-bit value is zero-extended to 64 bits and stored in `rd`.
 - `rs1`: Base address register.
 -/
 def lbu (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lbu rd rs1 imm
+  push_instr $ .load .lbu rd rs1 imm
 
 /--
 Load Halfword (Unsigned).
@@ -330,7 +329,7 @@ to `rs1`. The 16-bit value is zero-extended to 64 bits and stored in `rd`.
 - `rs1`: Base address register.
 -/
 def lhu (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lhu rd rs1 imm
+  push_instr $ .load .lhu rd rs1 imm
 
 /--
 Load Word (Unsigned).
@@ -344,7 +343,7 @@ This is specific to RV64, as RV32 words fill the whole register.
 - `rs1`: Base address register.
 -/
 def lwu (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .lwu rd rs1 imm
+  push_instr $ .load .lwu rd rs1 imm
 
 /--
 Load Doubleword.
@@ -358,7 +357,7 @@ value is stored directly into `rd`.
 - `rs1`: Base address register.
 -/
 def ld (rd : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .load .ld rd rs1 imm
+  push_instr $ .load .ld rd rs1 imm
 
 -- Store Instructions (S-Type)
 
@@ -374,7 +373,7 @@ to the base address in `rs1`.
 - `rs1`: Base address register.
 -/
 def sb (rs2 : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .store .sb rs1 rs2 imm
+  push_instr $ .store .sb rs1 rs2 imm
 
 /--
 Store Halfword.
@@ -388,7 +387,7 @@ to the base address in `rs1`.
 - `rs1`: Base address register.
 -/
 def sh (rs2 : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .store .sh rs1 rs2 imm
+  push_instr $ .store .sh rs1 rs2 imm
 
 /--
 Store Word.
@@ -402,7 +401,7 @@ to the base address in `rs1`.
 - `rs1`: Base address register.
 -/
 def sw (rs2 : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit :=
-  append_one_instr $ .store .sw rs1 rs2 imm
+  push_instr $ .store .sw rs1 rs2 imm
 
 /--
 Store Doubleword.
@@ -416,7 +415,7 @@ to the base address in `rs1`.
 - `rs1`: Base address register.
 -/
 def sd (rs2 : Reg) (imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .store .sd rs1 rs2 imm
+  push_instr $ .store .sd rs1 rs2 imm
 
 -----------------------------------------------------------------------------
 -- BRANCH INSTRUCTIONS (B-Type)
@@ -433,7 +432,7 @@ immediate `imm` to the current PC.
 - `imm`: Signed offset (representing a 13-bit PC-relative destination).
 -/
 def beq (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .beq rs1 rs2 imm
+  push_instr $ .branch .beq rs1 rs2 imm
 
 /--
 Branch if Not Equal.
@@ -446,7 +445,7 @@ program jumps to the target address.
 - `imm`: Signed offset.
 -/
 def bne (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .bne rs1 rs2 imm
+  push_instr $ .branch .bne rs1 rs2 imm
 
 /--
 Branch if Less Than (Signed).
@@ -459,7 +458,7 @@ less than `rs2`, the program jumps to the target address.
 - `imm`: Signed offset.
 -/
 def blt (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .blt rs1 rs2 imm
+  push_instr $ .branch .blt rs1 rs2 imm
 
 /--
 Branch if Greater than or Equal (Signed).
@@ -472,7 +471,7 @@ greater than or equal to `rs2`, the program jumps to the target address.
 - `imm`: Signed offset.
 -/
 def bge (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .bge rs1 rs2 imm
+  push_instr $ .branch .bge rs1 rs2 imm
 
 /--
 Branch if Less Than (Unsigned).
@@ -485,7 +484,7 @@ is less than `rs2`, the program jumps to the target address.
 - `imm`: Signed offset.
 -/
 def bltu (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .bltu rs1 rs2 imm
+  push_instr $ .branch .bltu rs1 rs2 imm
 
 /--
 Branch if Greater than or Equal (Unsigned).
@@ -498,7 +497,7 @@ is greater than or equal to `rs2`, the program jumps to the target address.
 - `imm`: Signed offset.
 -/
 def bgeu (rs1 rs2 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .branch .bgeu rs1 rs2 imm
+  push_instr $ .branch .bgeu rs1 rs2 imm
 
 
 -----------------------------------------------------------------------------
@@ -516,7 +515,7 @@ stored in `rd`.
 - `imm`: 20-bit unsigned immediate.
 -/
 def lui (rd : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .upper .lui rd imm
+  push_instr $ .upper .lui rd imm
 
 /--
 Add Upper Immediate to PC.
@@ -531,7 +530,7 @@ is stored in `rd`.
 - `imm`: 20-bit unsigned immediate.
 -/
 def auipc (rd : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .upper .auipc rd imm
+  push_instr $ .upper .auipc rd imm
 
 -----------------------------------------------------------------------------
 -- JUMP INSTRUCTIONS
@@ -548,7 +547,7 @@ the instruction following the jump (PC + 4) is stored in register `rd`.
 - `imm`: 21-bit signed PC-relative offset.
 -/
 def jal (rd : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .jal rd imm
+  push_instr $ .jal rd imm
 
 /--
 Jump and Link Register.
@@ -563,7 +562,7 @@ address of the instruction following the jump (PC + 4) is stored in `rd`.
 - `imm`: 12-bit signed offset.
 -/
 def jalr (rd : Reg) (rs1 : Reg) (imm : Imm) : ProgM Unit := 
-  append_one_instr $ .jalr rd rs1 imm
+  push_instr $ .jalr rd rs1 imm
 
 
 -----------------------------------------------------------------------------
@@ -581,7 +580,7 @@ value from register `rs1`.
 - `rs1`: Source register containing the new value.
 -/
 def csrrw (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrw rd csr_imm rs1
+  push_instr $ .csr .csrrw rd csr_imm rs1
 
 /--
 CSR Read and Set Bits.
@@ -596,7 +595,7 @@ remain unchanged in the CSR.
 - `rs1`: Bitmask of bits to be set.
 -/
 def csrrs (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrs rd csr_imm rs1
+  push_instr $ .csr .csrrs rd csr_imm rs1
 
 /--
 CSR Read and Clear Bits.
@@ -610,7 +609,7 @@ Any bit high in `rs1` will be cleared in the CSR.
 - `rs1`: Bitmask of bits to be cleared.
 -/
 def csrrc (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrc rd csr_imm rs1
+  push_instr $ .csr .csrrc rd csr_imm rs1
 
 /--
 CSR Read and Write Immediate.
@@ -624,7 +623,7 @@ instruction) to overwrite the CSR.
 - `rs1`: 5-bit unsigned immediate (zero-extended).
 -/
 def csrrwi (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrwi rd csr_imm rs1
+  push_instr $ .csr .csrrwi rd csr_imm rs1
 
 /--
 CSR Read and Set Bits Immediate.
@@ -638,7 +637,7 @@ specific low-indexed status bits.
 - `rs1`: 5-bit bitmask (immediate).
 -/
 def csrrsi (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrsi rd csr_imm rs1
+  push_instr $ .csr .csrrsi rd csr_imm rs1
 
 /--
 CSR Read and Clear Bits Immediate.
@@ -651,7 +650,7 @@ zero-extended immediate.
 - `rs1`: 5-bit bitmask (immediate).
 -/
 def csrrci (rd : Reg) (csr_imm : Imm) (rs1 : Reg) : ProgM Unit := 
-  append_one_instr $ .csr .csrrci rd csr_imm rs1
+  push_instr $ .csr .csrrci rd csr_imm rs1
 
 /--
 Environment Call.
@@ -665,7 +664,7 @@ Supervisor for a system call).
   trap-handler address defined in `mtvec` or `stvec`.
 -/
 def ecall : ProgM Unit :=
-  append_one_instr $ .system .ecall
+  push_instr $ .system .ecall
 
 /--
 Environment Breakpoint.
@@ -677,7 +676,7 @@ monitor or trap handler. It raises a breakpoint exception.
   mode's trap handler.
 -/
 def ebreak : ProgM Unit :=
-  append_one_instr $ .system .ebreak
+  push_instr $ .system .ebreak
 
 /--
 Supervisor-mode Trap Return.
@@ -690,7 +689,7 @@ and `sepc` registers.
   privilege level, and updates interrupt-enable bits.
 -/
 def sret : ProgM Unit :=
-  append_one_instr $ .system .sret
+  push_instr $ .system .sret
 
 /--
 Machine-mode Trap Return.
@@ -702,7 +701,7 @@ architectural state using the `mstatus` and `mepc` registers.
   and restores the previous interrupt-enable state.
 -/
 def mret : ProgM Unit :=
-  append_one_instr $ .system .mret
+  push_instr $ .system .mret
 
 /--
 Wait for Interrupt.
@@ -715,7 +714,7 @@ when the OS has no tasks to perform.
   enabled interrupt becomes pending.
 -/
 def wfi : ProgM Unit :=
-  append_one_instr $ .system .wfi
+  push_instr $ .system .wfi
 
 /--
 Supervisor Memory-Management Fence.
@@ -729,35 +728,35 @@ loads) use the updated translation state.
   tables before subsequent address translations.
 -/
 def sfence_vma : ProgM Unit :=
-  append_one_instr $ .system .sfence_vma
+  push_instr $ .system .sfence_vma
 
 
 -- Pseudo-instructions
-def label (imm : Imm) : ProgM Unit := append_one_instr $ .label imm
+def label (imm : Imm) : ProgM Unit := push_instr $ .label imm
 
 --def label_type (s : String) : ProgM Unit := append_one_instr $ .label s
 
-def comment (s : String) : ProgM Unit := append_one_instr $ .comment s
+def comment (s : String) : ProgM Unit := push_instr $ .comment s
 
 -- load immediate
-def li (rd : Reg) (imm : BitVec 64) : ProgM Unit := append_instr [
+def li (rd : Reg) (imm : BitVec 64) : ProgM Unit := push_instrs [
   .li rd imm,
   .comment s!"load immedate {imm} into register {rd}"
   ]
 
 -- load address
-def la (rd : Reg) (imm : Imm) : ProgM Unit := append_instr [
+def la (rd : Reg) (imm : Imm) : ProgM Unit := push_instrs [
   .la rd imm, 
   .comment s!"load address {imm} into register {rd}"
   ] 
 
-def ret : ProgM Unit := append_one_instr .ret
-def call (label : Imm) : ProgM Unit := append_one_instr $ .call label
+def ret : ProgM Unit := push_instr .ret
+def call (label : Imm) : ProgM Unit := push_instr $ .call label
 
-def section_bss : ProgM Unit := append_one_instr $ .section_bss
-def align (p : Nat) := append_one_instr $ .align p 
-def skip (b : Nat) := append_one_instr $ .skip b 
-def raw (s : String) := append_one_instr $ .raw s
+def section_bss : ProgM Unit := push_instr $ .section_bss
+def align (p : Nat) := push_instr $ .align p 
+def skip (b : Nat) := push_instr $ .skip b 
+def raw (s : String) := push_instr $ .raw s
 def nop : ProgM Unit := return
 
 syntax "//" str : term
@@ -912,7 +911,6 @@ macro_rules
 
 
 syntax "@while " ident doElem : doElem
-
 macro_rules
   | `(doElem| @while $cond_reg $body) => do
     let loop_id ← Lean.Macro.addMacroScope `while_loop
@@ -921,6 +919,7 @@ macro_rules
     `(doElem| do
         -- 1. Create the loop entry point
         rv64gc.label (.lbl $(quote loop_label))
+        
 
         -- use existing @if logic
         -- If cond != 0, execute body and goto loop_label; else nop
@@ -932,7 +931,6 @@ macro_rules
             rv64gc.nop -- Equivalent to an empty block
     )
 
-
 def repeatM (n : Nat) (p : ProgM Unit) : ProgM Unit := do
     match n with
     | 0 => p
@@ -942,9 +940,13 @@ def myprog2 := func "fact" $ do
   add t0 t0 t0
   @call fact
 
-def myprog := func "myprog" $ do
-  rvar ok t0 := 1         // "test boolean value"
+def not_add_overflows (x y : Int) := x + y < ((2 ^ 63) - 1) 
 
+def myprog := func "myprog" $ do
+  rvar ok t0 := 1
+
+  -- somehow the proof machine needs to know that t0 has been set to 1.
+  
   @while ok do 
     add t0 t0 t0
     add t0 t0 t0

@@ -1,27 +1,33 @@
-
 EXE=.lake/build/bin/minimal
 AS=riscv64-linux-gnu-as
-LINKER=riscv64-linux-gnu-ld
+LD=riscv64-linux-gnu-ld
 SRC=./src/Dsir
 
 
 $(EXE) : ${SRC}/Main.lean ${SRC}/Asm.lean ${SRC}/Types.lean
 	lake build
 
-output.as : $(EXE)
+OUTPUT=output
+
+$(OUTPUT).as : $(EXE)
 	lake exe dsir > $@
 
-output.o : output.as
-	$(AS) -g output.as -o output.o  
+$(OUTPUT).o : $(OUTPUT).as
+	$(AS) -g $< -o $@
 
-output.exe : output.o
-	$(LINKER) output.o -o output.exe
+$(OUTPUT).exe : $(OUTPUT).o
+	$(LD) $< -o $@
 
-PROG=output.exe
+.PHONY: test
+test-$(OUTPUT): $(OUTPUT).exe
+	qemu-riscv64 -g 1234 ${PROG} &
+	gdb-multiarch -q --batch -x gdb-script.gdb $<
+
+PROG=$(OUTPUT).exe
 
 debug : ${PROG}
 	qemu-riscv64 -g 1234 ${PROG} &
-
+	# gdb --batch --ex "run" --ex "print my_variable" --ex "quit" ./my_program
 	gdb-multiarch -tui \
 	-ex "set architecture riscv:rv64" \
 	-ex "set disassemble-next-line on" \
@@ -31,6 +37,8 @@ debug : ${PROG}
 	-ex "break _start" \
 	${PROG}
 
+
+
 clean :
-	rm -f output.as output.o ${PROG} 
+	rm -f $(OUTPUT).as $(OUTPUT).o ${PROG} 
 

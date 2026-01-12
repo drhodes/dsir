@@ -5,7 +5,6 @@ open Reg rv64gc
 
 def clear (r : Reg) := xor r r r
 
-
 def myprog3 : ProgM Unit := do
   -- allocate a 4000 byte static block of memory.
   section_bss
@@ -21,13 +20,11 @@ def myprog3 : ProgM Unit := do
 
   func "myfunc" do
     rvar ok t0 := 5         // "test boolean value"
-
-      
     
-    -- li t3 0x7ff // "load immediate value into t3"
-    -- la t2 my_static_block   -- t2 = base address of the block    
-    -- sd t3 0 t2              -- Store word from t3 into address in t2
-    -- @:done
+    li t3 0x7ff // "load immediate value into t3"
+    la t2 my_static_block   -- t2 = base address of the block    
+    sd t3 0 t2              -- Store word from t3 into address in t2
+    @:done
     
     -- @if ok
     -- @then do

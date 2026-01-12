@@ -293,8 +293,11 @@ inductive Instr where
   | ret : Instr
   | call : Imm → Instr  -- Takes a label name
   | la : Reg → Imm → Instr   -- Load address of a label into a registe
+
   -- directives.
   | section_bss : Instr --  Switch to the Uninitialized Data section
+  | section_text : Instr --  Switch to the Uninitialized Data section
+
   | align : (p : Nat) → Instr --  Align to an (2^p)-byte boundary
   | skip : (numBytes : Nat) → Instr --  Reserve `numBytes` of space
   | raw : (s : String) → Instr
@@ -314,9 +317,16 @@ def Instr.get_dirty_regs : Instr → List Reg
   | li r _ => [r]
   | _ => []
 
+structure Machine where
+  stuff : ????
+
+def Reg.inspect := ∀ r : Reg $  ∃ f : Reg → Int, f r ∈ Int64
+
+axiom zero_is_zero : x0.contents = (0 : Int)
 
 structure ProgState where
   instructions : List Instr
+  machine : Unit
 
 instance : ToString Instr where
   toString
@@ -363,6 +373,7 @@ instance : ToString Instr where
 
   -- Directives
   | .section_bss => ".section .bss" -- Switch to the Uninitialized Data section
+  | .section_text => ".section .text" -- Switch to the Uninitialized Data section
   | .align p => s!".align {p}" -- Align to an (2^p)-byte boundary
   | .skip b => s!".skip {b}" -- Reserve `numBytes` of space
   | .raw s => s
